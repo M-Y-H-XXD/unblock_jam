@@ -1,0 +1,23 @@
+from enum import Enum
+
+class Colors(Enum):
+    WHITE = (255, 255, 255)
+    BLACK = (0, 0, 0)
+    RED = (255, 0, 0)
+    GREEN = (0, 255, 0)
+    BLUE = (0, 0, 255)
+    PINK = (255, 192, 203)
+    ORANGE = (255, 165, 0)
+    YELLOW = (255, 255, 0)
+    PURPLE = (123, 55, 236)
+    FUCHSIA = (255, 0, 255)
+    BROWN = (110, 74, 74)
+    LIGHTBROWN=(193, 154, 107)
+    BROWN2=(168, 88, 51)
+    ICE=(80, 193, 254)
+    LIGHTICE=(173, 216, 230, 255)
+    GRAY=(60, 60, 60)
+    DARKBLUE=(50, 100, 180)
+    LIGHTWHITE=(200, 200, 200)
+    LIGHTRED=(150, 50, 50)
+    LIGHTGREEN=(50, 150, 50)
