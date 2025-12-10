@@ -1,5 +1,4 @@
 from board import Board
-from test_data import TestData
 from stages import Stages
 #1400 #28 CELL
 #900 #18 CELL
@@ -16,6 +15,8 @@ board=Board(
     TITLE="UNBLOCK JAM",
     )
 stage.add_data(board)
+
+
 
 
 

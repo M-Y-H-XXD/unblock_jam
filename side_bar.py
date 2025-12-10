@@ -77,15 +77,35 @@ class Sidebar:
         self.board.sidebar_button_rects.update({
             'undo':undo_button_rect
         })
-        solving_bot_button_rect=self.draw_button(
+        solving_dfs_button_rect=self.draw_button(
             self.sidebarSurface,
-            label='solving by a bot',
+            label='solving by DFS',
             rect_x=left_indentation*2,
             rect_y=self.pos_of_unit(self.one_unit*6,self.one_unit*7),
             background_color=Colors.PURPLE.value
         )
         self.board.sidebar_button_rects.update({
-            'solving_bot':solving_bot_button_rect
+            'solving_dfs':solving_dfs_button_rect
+        })
+        solving_recursive_dfs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='solving by RECURSIVE DFS',
+            rect_x=left_indentation*2,
+            rect_y=self.pos_of_unit(self.one_unit*7,self.one_unit*8),
+            background_color=Colors.PURPLE.value
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_recursive_dfs':solving_recursive_dfs_button_rect
+        })
+        solving_bfs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='solving by BFS',
+            rect_x=left_indentation*2,
+            rect_y=self.pos_of_unit(self.one_unit*8,self.one_unit*9),
+            background_color=Colors.PURPLE.value
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_bfs':solving_bfs_button_rect
         })
 
     # put the obj in middle of unit

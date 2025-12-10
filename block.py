@@ -2,6 +2,7 @@
 from gate_orientation import GateOrientation
 from block_orientation import BlockOrientation
 from board import Board
+import copy
 class Block:
     #position [(x,y),(x,y)]
 
@@ -19,21 +20,41 @@ class Block:
         self.board=board
         self.visual_sprite = None
         self.set_frozen()
-    
-    def __getstate__(self):
-        
-       
-        state = self.__dict__.copy()
-        
-       
-        state['board'] = None           
-        state['visual_sprite'] = None   
-        
-        return state
+    def get_data(self):
+        return {
+            'orientation': self.orientation,
+            'position': copy.deepcopy(self.position), 
+            'color': self.color,
+            'type': self.type,
+            'movable': self.movable,
+            'frozen': self.frozen,
+            'numberOfMovesToUnFroze': self.numberOfMovesToUnFroze
+        }
 
-    def __setstate__(self, state):
+    
+    def set_data(self, data):
+        self.orientation = data['orientation']
+        self.position = data['position']
+        self.color = data['color'] 
+        self.type = data['type']
+        self.movable = data['movable']
+        self.frozen = data['frozen']
+        self.numberOfMovesToUnFroze = data['numberOfMovesToUnFroze']
+        self.set_frozen() 
+    # def __getstate__(self):
+        
        
-        self.__dict__.update(state)
+    #     state = self.__dict__.copy()
+        
+       
+    #     state['board'] = None           
+    #     state['visual_sprite'] = None   
+        
+    #     return state
+
+    # def __setstate__(self, state):
+       
+    #     self.__dict__.update(state)
         
      
     def set_frozen(self):
@@ -46,19 +67,11 @@ class Block:
         old_top_left = self.visual_sprite.rect.topleft
         
         new_position = []
-            
-            
-        # pixel_diff_x = target_pixel_pos[0] - self.position[0][0]
-        # pixel_diff_y = target_pixel_pos[1] - self.position[0][1]
-
-           
-        # for x_pix, y_pix in self.position:
-        #     new_position.append((x_pix + pixel_diff_x, y_pix + pixel_diff_y))
         dx = target_pixel_pos[0] - self.visual_sprite.rect.x
         dy = target_pixel_pos[1] - self.visual_sprite.rect.y
 
         new_position = [(x + dx, y + dy) for (x, y) in self.position]
-
+      
         if not self.movable:
             return
         collision_with_gate=False
@@ -67,10 +80,9 @@ class Block:
             cell = self.board.get_cell(pos_xy)
             
             if (not cell) :
-                
                 return
             elif not self.board.cell_on_the_edge(cell):
-                 if cell.busy and cell.position not in self.position:#
+                 if cell.busy and cell.position not in self.position:
                      return
 
             # it can move to edge but only if there is gate there
@@ -88,14 +100,14 @@ class Block:
             self.move_now(target_pixel_pos=target_pixel_pos,new_positions_pixel=new_position)
             if collision_with_gate:
                 self.collisionWithGate(old_position,old_top_left)
-            
+            self.board.add_state()
 
         elif self.orientation == BlockOrientation.VERTICAL:
             self.move_vertical(new_position,collision_with_gate,target_pixel_pos=target_pixel_pos,old_top_left=old_top_left,old_position=old_position)
-
+            self.board.add_state()
         elif self.orientation == BlockOrientation.HORIZONTAL:
             self.move_horizontal(new_position,collision_with_gate,target_pixel_pos=target_pixel_pos,old_top_left=old_top_left,old_position=old_position)
-            
+            self.board.add_state()
         
     def move_vertical(self,new_position,collision_with_gate=False,target_pixel_pos=(),old_position=None,old_top_left=None):
             
@@ -123,55 +135,63 @@ class Block:
 
 
                     gate=self.get_collisioning_gate()
-        
-                    #handling the case when the block is not collisioning with two gates at the same time and also checking if the block is completely inside the gate area  
-                    if gate.orientation==GateOrientation.HORIZONTAL:
-                        xesGate=[sublist[0] for sublist in gate.position]# xesGate: all x coordinates of gate
-                        max_x_of_gate=max(xesGate)
-                        min_x_of_gate=min(xesGate)
-                        xesPosition=[sublist[0] for sublist in self.position]
-                        max_x_of_position=max(xesPosition)
-                        min_x_of_position=min(xesPosition)
-                        if (min_x_of_position>=min_x_of_gate) and (max_x_of_position<=max_x_of_gate):
-                            if self.type==gate.type:
-                                self.board.collision(block=self,gate=gate)
+                    if gate:
+                        #handling the case when the block is not collisioning with two gates at the same time and also checking if the block is completely inside the gate area  
+                        if gate.orientation==GateOrientation.HORIZONTAL:
+                            xesGate=[sublist[0] for sublist in gate.position]# xesGate: all x coordinates of gate
+                            max_x_of_gate=max(xesGate)
+                            min_x_of_gate=min(xesGate)
+                            xesPosition=[sublist[0] for sublist in self.position]
+                            max_x_of_position=max(xesPosition)
+                            min_x_of_position=min(xesPosition)
+                            if (min_x_of_position>=min_x_of_gate) and (max_x_of_position<=max_x_of_gate):
+                                if self.type==gate.type:
+                                    self.board.collision(block=self,gate=gate)
+                                else:
+                                    self.revert_position(old_position, old_top_left)
+                                    return
                             else:
                                 self.revert_position(old_position, old_top_left)
                                 return
-                        else:
-                            self.revert_position(old_position, old_top_left)
-                            return
-                    elif gate.orientation==GateOrientation.VERTICAL:
-                        yesGate=[sublist[1] for sublist in gate.position]
-                        max_y_of_gate=max(yesGate)
-                        min_y_of_gate=min(yesGate)
-                        yesPosition=[sublist[1] for sublist in self.position]
-                        max_y_of_position=max(yesPosition)
-                        min_y_of_position=min(yesPosition)
-                        if (min_y_of_position>=min_y_of_gate) and (max_y_of_position<=max_y_of_gate):
-                            if self.type==gate.type:
-                                self.board.collision(block=self,gate=gate)
+                        elif gate.orientation==GateOrientation.VERTICAL:
+                            yesGate=[sublist[1] for sublist in gate.position]
+                            max_y_of_gate=max(yesGate)
+                            min_y_of_gate=min(yesGate)
+                            yesPosition=[sublist[1] for sublist in self.position]
+                            max_y_of_position=max(yesPosition)
+                            min_y_of_position=min(yesPosition)
+                            if (min_y_of_position>=min_y_of_gate) and (max_y_of_position<=max_y_of_gate):
+                                if self.type==gate.type:
+                                    self.board.collision(block=self,gate=gate)
+                                else:
+                                    self.revert_position(old_position, old_top_left)
+                                    return
                             else:
                                 self.revert_position(old_position, old_top_left)
                                 return
-                        else:
-                            self.revert_position(old_position, old_top_left)
-                            return
-       
+                    else:
+                        self.revert_position(old_position, old_top_left)
+                        return
     def get_collisioning_gate(self):
                   #srarching for the gate which the block is on it 
+                    
                     gate=None
                     for gateEle in self.board.gates:
                         for pos in gateEle.position:
                             if pos in self.position:
                                 gate=gateEle
+                                print('gate found')
+                                
                                 break
+                        if gate:
+                            break
                     if gate is None:
                         print('gate not found')
                         return
                     return gate
 
-    def revert_position(self, old_position, old_top_left):############
+
+    def revert_position(self, old_position, old_top_left):
         
         self.update_cells(self.position,old_position)
         self.position = old_position
@@ -200,6 +220,27 @@ class Block:
           
             self.visual_sprite.rect.x = target_pixel_pos[0]
             self.visual_sprite.rect.y = target_pixel_pos[1]
-            self.board.add_state()
+            
 
-           
+             
+                          
+    def valid_vertical_move(self,new_position):
+         for new_pos_xy ,pos_xy in zip(new_position,self.position): # new_pos_xy=(x,y)  # pos_xy=(x,y)
+                    if new_pos_xy[0]!=pos_xy[0]:
+                    
+                     return False
+         return True
+    def valid_horizontal_move(self,new_position):
+         for new_pos_xy ,pos_xy in zip(new_position,self.position): # new_pos_xy=(x,y)  # pos_xy=(x,y)
+                    if new_pos_xy[1]!=pos_xy[1]:
+ 
+                        return False
+         return True
+   
+
+
+
+
+
+
+

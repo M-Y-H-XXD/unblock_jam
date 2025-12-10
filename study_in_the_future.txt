@@ -1,0 +1,42 @@
+breaking two loop at the same time:
+gate = None
+found = False
+
+for gateEle in self.board.gates:
+    for pos in gateEle.position:
+        if pos in self.position:
+            gate = gateEle
+            print('gate found')
+            found = True  # رفع العلامة
+            break         # كسر الحلقة الداخلية (for pos...)
+
+    if found:
+        break             # كسر الحلقة الخارجية (for gateEle...)
+
+# الآن يمكنك استخدام المتغير gate هنا
+if gate:
+    print(f"تم العثور على البوابة: {gate}")
+
+
+
+import queue
+
+        # تعريف قائمة انتظار آمنة للخيوط
+        thread_safe_queue = queue.Queue()
+
+        # الإضافة: تستخدم put()
+        thread_safe_queue.put("Data")
+
+        # الحذف: تستخدم get()
+        data = thread_safe_queue.get()
+
+
+def start_bfs_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_bfs,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+
+
+

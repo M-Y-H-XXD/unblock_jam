@@ -20,7 +20,7 @@ class Stages:
             6:Colors.ORANGE,
             7:Colors.LIGHTBROWN
         }
-    def field(self,filePath='field-1.1.json'):
+    def field(self,filePath='f2.json'):
                     
         file_path = filePath
 

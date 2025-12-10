@@ -87,10 +87,6 @@ class CompositeCell(Sprite):
         self._redraw_image()
         
         
-        # self.rect = self.image.get_rect()
-        # self.rect.x = start_x
-        # self.rect.y = start_y
-
         self.rect = self.image.get_rect()
         self.rect.x = start_x + self.min_pixel_x
         self.rect.y = start_y + self.min_pixel_y

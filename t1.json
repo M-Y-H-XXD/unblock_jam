@@ -1,0 +1,34 @@
+{
+    "rows": 6,
+    "cols": 3,
+    "shapes": [
+        {
+            "colors": 1,
+            "coordinates": [
+                [
+                    4,
+                    1
+                ]
+               
+            ]
+           
+        }
+        
+    ],
+    "blocks": [
+        
+    ],
+    "exists": [
+        {
+            "color": 1,
+            "coordinates": [
+                [
+                    2,
+                    2
+                ]
+               
+            ]
+        }
+       
+    ]
+}

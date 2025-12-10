@@ -1,3 +1,4 @@
+import queue
 from cell import Cell
 import sys
 import pygame
@@ -5,9 +6,11 @@ from pygame.sprite import Group
 from colors import Colors
 from composite_cell import CompositeCell
 from gate_orientation import GateOrientation
-import copy
 from side_bar import Sidebar
 from game_state import GameState
+from block_orientation import BlockOrientation
+from datetime import datetime,timedelta
+import threading
 class Board:
     def __init__(self,length=100,width=100,cell_size=10,TITLE='UnTitled',grid_color=Colors.BLACK.value,fps=60,edge_color=Colors.BROWN2.value,background_color=Colors.BROWN.value,frame_color=Colors.WHITE.value,sidebar_color=Colors.GRAY.value):#length: y axis , width: x axis
         self.length=length/cell_size # y axis
@@ -25,11 +28,13 @@ class Board:
         self.fps=fps
         self.edge_color=edge_color
         self.background_color=background_color
+        self.title=TITLE
         self.screen,self.clock,self.gameSurface,self.sidebarSurface=self.init_board(TITLE)
         self.sidebar_color=sidebar_color
-        self.all_sprites = Group()
+        self.all_sprites = Group()#for dead blocks & gates
         self.block_sprites=Group()
         self.blocks=[]
+        self.dead_blocks=[]
         self.gates=[]
         self.cells=[]
         self.frame_color=frame_color
@@ -79,7 +84,7 @@ class Board:
             if cell:
                 cell.set_busy()
 
-        if not block.frozen and not block.movable:#then it is dead block
+        if block.orientation==BlockOrientation.UNMOVABLE:#then it is dead block
                 self.add_unmovable_block_in_the_middle_of_the_board(block)
                 return
         
@@ -94,6 +99,7 @@ class Board:
             self.active_block_index = len(self.blocks) - 1
         
     def add_unmovable_block_in_the_middle_of_the_board(self,block):
+        self.dead_blocks.append(block)
         composite_cell=CompositeCell(self.edge_color, [( (pos[0]-block.position[0][0])//self.cell_size , (pos[1]-block.position[0][1])//self.cell_size ) for pos in block.position],self.cell_size,block.position[0][0],block.position[0][1],movable=block.movable,block_logic=block)
         block.visual_sprite = composite_cell 
         self.all_sprites.add(composite_cell)
@@ -182,7 +188,7 @@ class Board:
                     self.add_unmovable_block(cell)
             
 
-    def init_board(self,TITLE):
+    def init_board(self,TITLE):     
                            
         pygame.init() 
         screen = pygame.display.set_mode((self.totalWidth, self.totalHeight))
@@ -285,7 +291,9 @@ class Board:
                         
                             retry_rect = self.sidebar_button_rects.get('retry')
                             undo_rect = self.sidebar_button_rects.get('undo')
-                            solving_rect = self.sidebar_button_rects.get('solving_bot')
+                            solving_dfs_rect = self.sidebar_button_rects.get('solving_dfs')
+                            solving_recursive_dfs_rect = self.sidebar_button_rects.get('solving_recursive_dfs')
+                            solving_bfs_rect = self.sidebar_button_rects.get('solving_bfs')
                             if retry_rect and retry_rect.collidepoint(sidebar_x, sidebar_y):
                                 self.returning_to_initial_state()
                                 
@@ -294,8 +302,16 @@ class Board:
                                 self.undo_step()
                             
                             
-                            elif solving_rect and solving_rect.collidepoint(sidebar_x, sidebar_y):
-                                self.solving_by_bot()
+                            elif solving_dfs_rect and solving_dfs_rect.collidepoint(sidebar_x, sidebar_y):
+                                # self.solving_by_dfs()
+                                self.start_dfs_bot()
+                            elif solving_recursive_dfs_rect and solving_recursive_dfs_rect.collidepoint(sidebar_x, sidebar_y):
+                                #self.solving_by_recursive_dfs()
+                                self.start_recursive_dfs_bot()
+                            elif solving_bfs_rect and solving_bfs_rect.collidepoint(sidebar_x, sidebar_y):
+                                #self.solving_by_bfs()
+                                self.start_bfs_bot()
+
                            
                 
                 if event.type == pygame.KEYDOWN:
@@ -355,73 +371,96 @@ class Board:
         pygame.quit()
         sys.exit()
     
-    def rebuild_sprites(self):
-        try:
-            self.block_sprites.empty()
-            for block in self.blocks:
-                for pos in block.position:
-                    cell=self.get_cell(pos)
-                    if cell and not cell.gateCell :
-                        cell.set_free()
-            self.blocks=[]
-            
-            self.blocks=copy.deepcopy(self.blocks_states[self.state_index])
-            for block in self.blocks:
-                for pos in block.position:
-                    cell=self.get_cell(pos)
-                    if cell:
-                        cell.set_busy()
-
-         
-            for block in self.blocks:
-            
-                block.board = self 
-                
-              
-                sprite = CompositeCell(
-                    block.color,
-                    [( (pos[0]-block.position[0][0])//self.cell_size , (pos[1]-block.position[0][1])//self.cell_size ) for pos in block.position],
-                    self.cell_size,
-                    block.position[0][0],
-                    block.position[0][1],
-                    movable=block.movable,
-                    block_logic=block
-                )
-                block.visual_sprite = sprite
-                self.block_sprites.add(sprite)
-            
-            if self.state_index < len(self.blocks_states) - 1:
-                del self.blocks_states[self.state_index+1:] 
-        except  Exception as e:
-            print(f'e={e}')
-        self.active_block_index=-1
-        self.switch_active_block()  
-        
     def add_state(self):
-        blocks_new_states = copy.deepcopy(self.blocks)
-        self.blocks_states.append(blocks_new_states)
-        self.state_index+=1
-       
         
-
+        current_state_data = [block.get_data() for block in self.blocks]
+        
+        
+        if self.state_index < len(self.blocks_states) - 1:
+            del self.blocks_states[self.state_index+1:]
+            
+        self.blocks_states.append(current_state_data)
+        self.state_index += 1   
+        
     def returning_to_initial_state(self):
-        self.game_state = GameState.RUNNING
-        if len(self.blocks_states) == 0:
+       
+        if not self.blocks_states:
             return
-        self.state_index=0
-        self.rebuild_sprites() 
-        print('retry')
-    def undo_step(self):#################3
-        if self.state_index>0:
-            self.state_index-=1
-            self.rebuild_sprites()
-            print('undo step')
+
+        print('Retry')
+        self.game_state = GameState.RUNNING
+        
+        
+        self.state_index = 0
+        
+        
+        initial_state_data = self.blocks_states[0]
+        
+      
+        self.blocks_states = [initial_state_data]
+        
+        
+        self.restore_board_state(initial_state_data)
+    
+    def undo_step(self):
+        if self.state_index > 0:
+            self.state_index -= 1
+            previous_state_data = self.blocks_states[self.state_index]
+            self.restore_board_state(previous_state_data)
+            print('undo step executed')
         else:
             print('nothing to undo')
+    def restore_board_state(self, state_data):
+       
+        for block in self.blocks:
+            self.update_cells(block.position, [], free_only=True)
+        self.full_rebuild(state_data)
+        for block in self.blocks:
+            self.update_cells([], block.position, busy_only=True)
+            
+        
+        if self.active_block not in self.blocks or not self.active_block.movable:
+             self.switch_active_block()
+    def update_cells(self, old_pos, new_pos, free_only=False, busy_only=False):
+        if not busy_only:
+            for pos in old_pos:
+                cell = self.get_cell(pos)
+                if cell and not cell.gateCell:
+                    cell.set_free()
+        
+        if not free_only:
+            for pos in new_pos:
+                cell = self.get_cell(pos)
+                if cell:
+                    cell.set_busy()
+
+    
+    def full_rebuild(self, state_data):
+        from block import Block
+        for block in self.blocks:
+            if block.visual_sprite:
+                block.visual_sprite.kill()
+        self.blocks.clear()
+        
+       
+        for data in state_data:
+            
+            new_block = Block(
+                orientation=data['orientation'],
+                position=data['position'],
+                color=data['color'],
+                type=data['type'],
+                board=self,
+                movable=data['movable'],
+                frozen=data['frozen'],
+                numberOfMovesToUnFroze=data['numberOfMovesToUnFroze']
+            )
+            self.add_block(new_block) 
+
     def winning_the_game(self):
         if self.blocks==[]:
             self.game_state=GameState.WON
-            print('Victory! you won :)')
+            
     def draw_victory_screen(self):    
         overlay = pygame.Surface((self.totalWidth, self.totalHeight))
         overlay.fill(self.sidebar_color) 
@@ -474,9 +513,217 @@ class Board:
             'retry': retry_rect,
             'quit': quit_rect
         }
-    def is_state_equal(self):
-        pass
-    def get_states(self):
-        pass
-    def solving_by_bot(self):
-        print('bot')
+    @staticmethod
+    def diff_time(start, end):
+        time_difference = end - start
+        total_seconds = time_difference.total_seconds()
+        clean_seconds = int(total_seconds)
+        clean_timedelta = timedelta(seconds=clean_seconds)
+        return clean_timedelta
+    def algorithm_solved(self,label='',start_time=0,end_time=0,steps=0,cases=0,route=[]):
+        print(f'{label}: ', self.diff_time(start_time, end_time))
+        print('solved in: ',steps,' steps')
+        print('cases checked: ',cases)
+        print('route length: ',len(route))
+        #print('route: ',route)
+    # def is_state_equal(self):
+    #     pass
+    
+    
+    
+
+    def start_dfs_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_dfs,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+    @staticmethod
+    def stop_bot():
+        print("Stopping the bot.")
+        sys.exit(0)
+    def solving_by_dfs(self):
+        from handle_board_status import HandleBoardStatus
+
+        handler=HandleBoardStatus(board=self,title='DFS ALGORITHM')
+        initial_data = [b.get_data() for b in self.blocks]
+        initial_sig = handler.get_state_signature(initial_data)
+        visited = {initial_sig} 
+        steps=0
+        route=[]
+        start_time = datetime.now()
+                
+        stoping_time = timedelta(seconds=300)
+
+        
+        future_time = start_time + stoping_time
+        print("Starting DFS...")
+        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        if statuses==[] and self.blocks:
+            print('no possible moves')
+            return
+        if statuses=='winning':
+            print('Winning immediately!')
+            return
+        
+        
+        while statuses:
+            if datetime.now() >= future_time:
+                print("Time limit reached. Stopping the bot.")
+                self.stop_bot()
+            status=statuses.pop(-1)
+            if status:
+                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
+                if sts=='winning':
+                    self.algorithm_solved(
+                        label='DFS solving time',
+                        start_time=start_time,
+                        end_time=datetime.now(),
+                        steps=steps,
+                        cases=len(visited),
+                        route=route
+                        )
+                    return
+                statuses.extend(sts)
+      
+    def start_recursive_dfs_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_recursive_dfs,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+    def recursive_solving(self,handler,start_time,future_time,statuses,visited,route,call_limit,steps=0,call=0):
+        call+=1
+        if call>=call_limit-50:
+            print('max recursive calls reached')
+            return
+        # print('call=',call)
+        # print('call limit=',call_limit)
+        if datetime.now() >= future_time:
+            print("Time limit reached. Stopping the bot.")
+            self.stop_bot()
+        if statuses==[]:
+            return
+        status=statuses.pop(-1)
+
+        if status:
+                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
+                if sts=='winning':
+                    self.algorithm_solved(
+                        label='RECURSIE DFS solving time',
+                        start_time=start_time,
+                        end_time=datetime.now(),
+                        steps=steps,
+                        cases=len(visited),
+                        route=route
+                        )
+                    return
+                statuses.extend(sts)
+       
+        self.recursive_solving(handler,start_time,future_time ,statuses=statuses,visited=visited,route=route,call_limit=call_limit,steps=steps,call=call)
+    def solving_by_recursive_dfs(self):
+        from handle_board_status import HandleBoardStatus
+
+        handler=HandleBoardStatus(board=self,title='RECURSIVE DFS ALGORITHM')
+        initial_data = [b.get_data() for b in self.blocks]
+        initial_sig = handler.get_state_signature(initial_data)
+        visited = {initial_sig} 
+        steps=0
+        route=[]
+        start_time = datetime.now()
+                
+        stoping_time = timedelta(seconds=300)
+
+        
+        future_time = start_time + stoping_time
+        print("Starting RECURSIVE DFS...")
+        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        if statuses==[] and self.blocks:
+            print('no possible moves')
+            return
+        if statuses=='winning':
+            print('Winning immediately!')
+            return
+        
+        self.recursive_solving(handler, start_time=start_time,future_time=future_time,statuses=statuses,visited=visited,route=route,call_limit=sys.getrecursionlimit(),steps=steps)
+        
+    def start_bfs_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_bfs,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+    def solving_by_bfs(self):
+        from handle_board_status import HandleBoardStatus
+        
+        handler=HandleBoardStatus(board=self,title='BFS ALGORITHM')
+        initial_data = [b.get_data() for b in self.blocks]
+        initial_sig = handler.get_state_signature(initial_data)
+        visited = {initial_sig} 
+        steps=0
+        route=[]
+        start_time = datetime.now()
+                
+        stoping_time = timedelta(seconds=300)
+        # تعريف قائمة انتظار آمنة للخيوط
+        statuses_queue = queue.Queue()
+
+        # # الإضافة: تستخدم put()
+        # wqueue.put("Data")
+
+        # # الحذف: تستخدم get()
+        # data = wqueue.get()
+        
+        future_time = start_time + stoping_time
+        print("Starting BFS...")
+        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        if statuses==[] and self.blocks:
+            print('no possible moves')
+            return
+        if statuses=='winning':
+            print('Winning immediately!')
+            return
+        self.extend_queue(statuses_queue, statuses)
+        while statuses_queue:
+            if datetime.now() >= future_time:
+                print("Time limit reached. Stopping the bot.")
+                self.stop_bot()
+            status=statuses_queue.get()
+            if status:
+                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
+                if sts=='winning':
+                    self.algorithm_solved(
+                        label='BFS solving time',
+                        start_time=start_time,
+                        end_time=datetime.now(),
+                        steps=steps,
+                        cases=len(visited),
+                        route=route
+                        )
+                    return
+                if len(sts)==1 and len(sts[0])<len(status):
+                    self.clear_queue(statuses_queue)
+                    statuses_queue.put(sts[0])
+                else:
+                    self.extend_queue(statuses_queue, sts)
+        
+        
+        
+    @staticmethod
+    def clear_queue(q):# clear_queue(my_queue)
+        while not q.empty():
+            try:
+                q.get_nowait()
+            except queue.Empty:
+                break
+    @staticmethod
+    def extend_queue(q, items_to_add):# extend_queue(my_queue, new_statuses)
+        for item in items_to_add:
+            q.put(item)
+
+    
+
+
+        
+
+
