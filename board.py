@@ -609,6 +609,7 @@ class Board:
         if status:
                 sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
                 if sts=='winning':
+                    print('recursive calls: ',call)
                     self.algorithm_solved(
                         label='RECURSIE DFS solving time',
                         start_time=start_time,
@@ -644,7 +645,10 @@ class Board:
         if statuses=='winning':
             print('Winning immediately!')
             return
-        
+        NEW_LIMIT = 25000
+
+        sys.setrecursionlimit(NEW_LIMIT)
+
         self.recursive_solving(handler, start_time=start_time,future_time=future_time,statuses=statuses,visited=visited,route=route,call_limit=sys.getrecursionlimit(),steps=steps)
         
     def start_bfs_bot(self):

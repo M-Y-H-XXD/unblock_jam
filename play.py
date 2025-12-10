@@ -19,8 +19,6 @@ stage.add_data(board)
 
 
 
-
-
 # t=TestData()
 # t.sample1(board)
 
