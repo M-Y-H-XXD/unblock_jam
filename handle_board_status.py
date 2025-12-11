@@ -71,7 +71,7 @@ class HandleBoardStatus:
             if can_up:
                 # virtual_board.add_state()
                 block.move_up()
-                route.append('UP')
+                route.append((block.type,'UP'))
                 steps+=2
                 
                 
@@ -94,7 +94,7 @@ class HandleBoardStatus:
                     
                     # virtual_board.undo_step()
                     block.move_down() #to restore position
-                    route.append('DOWN')
+                    route.append((block.type,'DOWN'))
                 else:
                     steps-=1
                     #route.append('UP')
@@ -103,7 +103,7 @@ class HandleBoardStatus:
             if can_down:
                 # virtual_board.add_state()
                 block.move_down()
-                route.append('DOWN')
+                route.append((block.type,'DOWN'))
                 steps+=2
                 
                 if virtual_board.blocks:
@@ -123,7 +123,7 @@ class HandleBoardStatus:
                         return [new_state_data] , steps ,visited,route
                     # virtual_board.undo_step()
                     block.move_up()
-                    route.append('UP')
+                    route.append((block.type,'UP'))
                 else:
                     steps-=1
                     #route.append('DOWN')
@@ -132,7 +132,7 @@ class HandleBoardStatus:
             if can_left:
                 # virtual_board.add_state()
                 block.move_left()
-                route.append('LEFT')
+                route.append((block.type,'LEFT'))
                 steps+=2
                 
                 if virtual_board.blocks:
@@ -152,7 +152,7 @@ class HandleBoardStatus:
                         return [new_state_data] , steps ,visited,route
                     # virtual_board.undo_step()
                     block.move_right()
-                    route.append('RIGHT')
+                    route.append((block.type,'RIGHT'))
                 else:
                     steps-=1
                     #route.append('LEFT')
@@ -161,7 +161,7 @@ class HandleBoardStatus:
             if can_right:
                 # virtual_board.add_state()
                 block.move_right()
-                route.append('RIGHT')
+                route.append((block.type,'RIGHT'))
                 steps+=2
                 
                 
@@ -183,7 +183,7 @@ class HandleBoardStatus:
                         return [new_state_data] , steps ,visited,route
                     # virtual_board.undo_step() #it is  not necessary
                     block.move_left()
-                    route.append('LEFT')
+                    route.append((block.type,'LEFT'))
                 else:
                     steps-=1
                     #route.append('RIGHT')
