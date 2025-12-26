@@ -3,10 +3,13 @@ from gate_orientation import GateOrientation
 from block_orientation import BlockOrientation
 from board import Board
 import copy
+import itertools
 class Block:
     #position [(x,y),(x,y)]
-
+    counter = itertools.count()
     def __init__(self,orientation, position,color,type,board=Board(),movable=True,frozen=False,numberOfMovesToUnFroze=0):#orientation: 'H','V','full','unmovable'
+        
+        self.id=next(self.counter)
         self.orientation = orientation
         self.frozen=frozen
         self.numberOfMovesToUnFroze=numberOfMovesToUnFroze
@@ -28,7 +31,8 @@ class Block:
             'type': self.type,
             'movable': self.movable,
             'frozen': self.frozen,
-            'numberOfMovesToUnFroze': self.numberOfMovesToUnFroze
+            'numberOfMovesToUnFroze': self.numberOfMovesToUnFroze,
+            'id':self.id
         }
 
     

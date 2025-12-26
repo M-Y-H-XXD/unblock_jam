@@ -40,3 +40,48 @@ def start_bfs_bot(self):
 
 
 
+
+point = (10, 20, 30)
+
+# بدلاً من:
+x, y, z = point 
+# واستخدام x و y فقط وتجاهل z
+
+# نكتب:
+x, y, _ = point
+print(x, y) # z تم تجاهله تماماً
+
+
+return [
+            (x, y)
+            for x in range(min_x, max_x + 1, self.board.cill_size)
+            for y in range(min_y, max_y + 1,  self.board.cill_size)
+        ]
+it is like
+
+cells = []
+
+for x in range(min_x, max_x + 1, self.board.cell_size):
+    for y in range(min_y, max_y + 1, self.board.cell_size):
+        cells.append((x, y))
+
+return cells
+
+
+
+
+
+        best_dist = float('inf')
+
+
+
+repair the undo step in virtual board to
+handle the frozen blocks ex:
+
+block.move up -> block removed successfully
+frozen blocks number of moves to unfrozen -1
+
+block.move down to restore
+problem: frozen block number of moves to unfrozen  did not increase ...
+
+

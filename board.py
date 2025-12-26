@@ -11,6 +11,8 @@ from game_state import GameState
 from block_orientation import BlockOrientation
 from datetime import datetime,timedelta
 import threading
+import itertools
+#import tracemalloc
 class Board:
     def __init__(self,length=100,width=100,cell_size=10,TITLE='UnTitled',grid_color=Colors.BLACK.value,fps=60,edge_color=Colors.BROWN2.value,background_color=Colors.BROWN.value,frame_color=Colors.WHITE.value,sidebar_color=Colors.GRAY.value):#length: y axis , width: x axis
         self.length=length/cell_size # y axis
@@ -294,6 +296,10 @@ class Board:
                             solving_dfs_rect = self.sidebar_button_rects.get('solving_dfs')
                             solving_recursive_dfs_rect = self.sidebar_button_rects.get('solving_recursive_dfs')
                             solving_bfs_rect = self.sidebar_button_rects.get('solving_bfs')
+                            solving_ucs_rect = self.sidebar_button_rects.get('solving_ucs')
+                            solving_hill_climbing_rect=self.sidebar_button_rects.get('solving_hill_climbing')
+                            solving_A_star_rect = self.sidebar_button_rects.get('solving_a*')
+                            solving_OA_star_rect = self.sidebar_button_rects.get('solving_oa*')
                             if retry_rect and retry_rect.collidepoint(sidebar_x, sidebar_y):
                                 self.returning_to_initial_state()
                                 
@@ -311,6 +317,20 @@ class Board:
                             elif solving_bfs_rect and solving_bfs_rect.collidepoint(sidebar_x, sidebar_y):
                                 #self.solving_by_bfs()
                                 self.start_bfs_bot()
+                            elif solving_ucs_rect and solving_ucs_rect.collidepoint(sidebar_x, sidebar_y):
+                                #self.solving_by_ucs()
+                                self.start_ucs_bot()
+                            elif solving_hill_climbing_rect and solving_hill_climbing_rect.collidepoint(sidebar_x, sidebar_y):
+                               # self.solving_by_hill_climbing()
+                                self.start_hill_climbing_bot()
+                            elif solving_A_star_rect and solving_A_star_rect.collidepoint(sidebar_x, sidebar_y):
+                                #self.solving_by_A_star()
+                                self.start_A_star_bot()
+                            elif solving_OA_star_rect and solving_OA_star_rect.collidepoint(sidebar_x, sidebar_y):
+                                #self.solving_by_OA_star()
+                                self.start_OA_star_bot()
+
+
 
                            
                 
@@ -520,18 +540,15 @@ class Board:
         clean_seconds = int(total_seconds)
         clean_timedelta = timedelta(seconds=clean_seconds)
         return clean_timedelta
-    def algorithm_solved(self,label='',start_time=0,end_time=0,steps=0,cases=0,route=[]):
+    def algorithm_solved(self,label='',start_time=0,end_time=0,total_steps=0,cases=0,route=None):
         print(f'{label}: ', self.diff_time(start_time, end_time))
-        print('solved in: ',steps,' steps')
+        print(f'total steps: ',total_steps)
+        print('solved in: ',len(route),' steps')
         print('cases checked: ',cases)
-        print('route length: ',len(route))
-        #print('route: ',route)
-    # def is_state_equal(self):
-    #     pass
-    
-    
-    
-
+        if len(route)>250:
+            print('route is too long i will not gonna print it')
+        else:
+            print('route: ',route)
     def start_dfs_bot(self):
         bot_thread = threading.Thread(
             target=self.solving_by_dfs,   
@@ -543,6 +560,8 @@ class Board:
         print("Stopping the bot.")
         sys.exit(0)
     def solving_by_dfs(self):
+        #tracemalloc.start()
+
         from handle_board_status import HandleBoardStatus
 
         handler=HandleBoardStatus(board=self,title='DFS ALGORITHM')
@@ -550,41 +569,39 @@ class Board:
         initial_sig = handler.get_state_signature(initial_data)
         visited = {initial_sig} 
         steps=0
-        route=[]
         start_time = datetime.now()
-                
-        stoping_time = timedelta(seconds=300)
-
-        
-        future_time = start_time + stoping_time
         print("Starting DFS...")
-        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        statuses, steps,visited= handler.get_statuses(initial_data,total_steps=steps,visited=visited,route=[])
         if statuses==[] and self.blocks:
             print('no possible moves')
             return
-        if statuses=='winning':
+        _,status=statuses[0]
+        if status=='winning':
             print('Winning immediately!')
             return
         
         
         while statuses:
-            if datetime.now() >= future_time:
-                print("Time limit reached. Stopping the bot.")
-                self.stop_bot()
-            status=statuses.pop(-1)
+            
+            parent_route,status=statuses.pop(-1)
             if status:
-                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
-                if sts=='winning':
-                    self.algorithm_solved(
-                        label='DFS solving time',
-                        start_time=start_time,
-                        end_time=datetime.now(),
-                        steps=steps,
-                        cases=len(visited),
-                        route=route
-                        )
-                    return
-                statuses.extend(sts)
+                sts,steps,visited =handler.get_statuses(status,total_steps=steps,visited=visited,route=parent_route)
+                if sts:
+                    child_route,state=sts[0]
+                    if state=='winning':
+                        #current, peak = tracemalloc.get_traced_memory()
+                        self.algorithm_solved(
+                            label='DFS solving time',
+                            start_time=start_time,
+                            end_time=datetime.now(),
+                            total_steps=steps,
+                            cases=len(visited),
+                            route=child_route
+                            )
+                        # self.display_memory_usage(current=current,peak=peak)
+                        # tracemalloc.stop()
+                        return
+                    statuses.extend(sts)
       
     def start_recursive_dfs_bot(self):
         bot_thread = threading.Thread(
@@ -592,37 +609,39 @@ class Board:
             daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
         )
         bot_thread.start()
-    def recursive_solving(self,handler,start_time,future_time,statuses,visited,route,call_limit,steps=0,call=0):
+    def recursive_solving(self,handler,start_time,statuses,visited,call_limit,steps=0,call=0):
         call+=1
         if call>=call_limit-50:
             print('max recursive calls reached')
             return
-        # print('call=',call)
-        # print('call limit=',call_limit)
-        if datetime.now() >= future_time:
-            print("Time limit reached. Stopping the bot.")
-            self.stop_bot()
         if statuses==[]:
             return
-        status=statuses.pop(-1)
+        parent_route,status=statuses.pop(-1)
 
         if status:
-                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
-                if sts=='winning':
-                    print('recursive calls: ',call)
-                    self.algorithm_solved(
-                        label='RECURSIE DFS solving time',
-                        start_time=start_time,
-                        end_time=datetime.now(),
-                        steps=steps,
-                        cases=len(visited),
-                        route=route
-                        )
-                    return
-                statuses.extend(sts)
+                sts,steps,visited=handler.get_statuses(status,total_steps=steps,visited=visited,route=parent_route)
+                if sts:
+                    child_route,state=sts[0]
+                    if state=='winning':
+                        #current, peak = tracemalloc.get_traced_memory()
+                        print('recursive calls: ',call)
+                        self.algorithm_solved(
+                            label='RECURSIE DFS solving time',
+                            start_time=start_time,
+                            end_time=datetime.now(),
+                            total_steps=steps,
+                            cases=len(visited),
+                            route=child_route
+                            )
+                        # self.display_memory_usage(current=current,peak=peak)
+                        # tracemalloc.stop()
+                        return
+                    statuses.extend(sts)
        
-        self.recursive_solving(handler,start_time,future_time ,statuses=statuses,visited=visited,route=route,call_limit=call_limit,steps=steps,call=call)
+        self.recursive_solving(handler,start_time,statuses=statuses,visited=visited,call_limit=call_limit,steps=steps,call=call)
     def solving_by_recursive_dfs(self):
+        #tracemalloc.start()
+        
         from handle_board_status import HandleBoardStatus
 
         handler=HandleBoardStatus(board=self,title='RECURSIVE DFS ALGORITHM')
@@ -630,26 +649,23 @@ class Board:
         initial_sig = handler.get_state_signature(initial_data)
         visited = {initial_sig} 
         steps=0
-        route=[]
+        
         start_time = datetime.now()
                 
-        stoping_time = timedelta(seconds=300)
-
-        
-        future_time = start_time + stoping_time
         print("Starting RECURSIVE DFS...")
-        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        statuses, steps,visited = handler.get_statuses(initial_data,total_steps=steps,visited=visited,route=[])
         if statuses==[] and self.blocks:
             print('no possible moves')
             return
-        if statuses=='winning':
+        _,status=statuses[0]
+        if status=='winning':
             print('Winning immediately!')
             return
         NEW_LIMIT = 25000
 
         sys.setrecursionlimit(NEW_LIMIT)
 
-        self.recursive_solving(handler, start_time=start_time,future_time=future_time,statuses=statuses,visited=visited,route=route,call_limit=sys.getrecursionlimit(),steps=steps)
+        self.recursive_solving(handler, start_time=start_time,statuses=statuses,visited=visited,call_limit=sys.getrecursionlimit(),steps=steps)
         
     def start_bfs_bot(self):
         bot_thread = threading.Thread(
@@ -658,6 +674,8 @@ class Board:
         )
         bot_thread.start()
     def solving_by_bfs(self):
+        #tracemalloc.start()
+
         from handle_board_status import HandleBoardStatus
         
         handler=HandleBoardStatus(board=self,title='BFS ALGORITHM')
@@ -665,51 +683,46 @@ class Board:
         initial_sig = handler.get_state_signature(initial_data)
         visited = {initial_sig} 
         steps=0
-        route=[]
-        start_time = datetime.now()
-                
-        stoping_time = timedelta(seconds=300)
-        # تعريف قائمة انتظار آمنة للخيوط
-        statuses_queue = queue.Queue()
-
-        # # الإضافة: تستخدم put()
-        # wqueue.put("Data")
-
-        # # الحذف: تستخدم get()
-        # data = wqueue.get()
         
-        future_time = start_time + stoping_time
+        start_time = datetime.now()
+        statuses_queue = queue.Queue()
+        
         print("Starting BFS...")
-        statuses, steps,visited,route = handler.get_statuses(initial_data,steps=steps,visited=visited,route=route)
+        statuses, steps,visited = handler.get_statuses(initial_data,total_steps=steps,visited=visited,route=[])
         if statuses==[] and self.blocks:
             print('no possible moves')
             return
-        if statuses=='winning':
+        _,status=statuses[0]
+        if status=='winning':
             print('Winning immediately!')
             return
         self.extend_queue(statuses_queue, statuses)
         while statuses_queue:
-            if datetime.now() >= future_time:
-                print("Time limit reached. Stopping the bot.")
-                self.stop_bot()
-            status=statuses_queue.get()
+           
+            parent_route,status=statuses_queue.get()
             if status:
-                sts,steps,visited,route =handler.get_statuses(status,steps=steps,visited=visited,route=route)
-                if sts=='winning':
-                    self.algorithm_solved(
-                        label='BFS solving time',
-                        start_time=start_time,
-                        end_time=datetime.now(),
-                        steps=steps,
-                        cases=len(visited),
-                        route=route
-                        )
-                    return
-                if len(sts)==1 and len(sts[0])<len(status):
-                    self.clear_queue(statuses_queue)
-                    statuses_queue.put(sts[0])
-                else:
-                    self.extend_queue(statuses_queue, sts)
+                sts,steps,visited =handler.get_statuses(status,total_steps=steps,visited=visited,route=parent_route)
+                if sts:
+                    child_route,state=sts[0]
+                    if state=='winning':
+                        #current, peak = tracemalloc.get_traced_memory()
+                        self.algorithm_solved(
+                            label='BFS solving time',
+                            start_time=start_time,
+                            end_time=datetime.now(),
+                            total_steps=steps,
+                            cases=len(visited),
+                            route=child_route
+                            )
+                        
+                        # self.display_memory_usage(current=current,peak=peak)
+                        # tracemalloc.stop()
+                        return
+                    if len(sts)==1 and len(state)<len(status):
+                        self.clear_queue(statuses_queue)
+                        statuses_queue.put(sts[0])
+                    else:
+                        self.extend_queue(statuses_queue, sts)
         
         
         
@@ -724,10 +737,215 @@ class Board:
     def extend_queue(q, items_to_add):# extend_queue(my_queue, new_statuses)
         for item in items_to_add:
             q.put(item)
+    def start_ucs_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_ucs,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+   
+   
+    def solving_by_ucs(self):
+        #tracemalloc.start()
+        from handle_board_status import HandleBoardStatus
+        handler=HandleBoardStatus(board=self,title='UCS ALGORITHM')
+        initial_data = [b.get_data() for b in self.blocks]
+        initial_sig = handler.get_state_signature(initial_data)
+        visited = {initial_sig} 
+        total_steps=0
+        counter = itertools.count() # to breake equality inside PriorityQueue
+        start_time = datetime.now()
+        priorityqueue = queue.PriorityQueue()
+        print("Starting UCS...")
+        statuses,visited,total_steps = handler.get_statuses_with_cost(initial_data,visited=visited,parent_route=[],total_steps=total_steps)
+        if statuses==[] and self.blocks:
+            print('no possible moves')
+            return
+        _,winning_state,_=statuses[0]
+        if winning_state=='winning':
+            print('Winning immediately!')
+            return
+        for child_cost,status,child_route in statuses:
+                priorityqueue.put((child_cost,next(counter),status,child_route))
+        
+        while not priorityqueue.empty():
+            parent_cost,_,status,parent_route=priorityqueue.get()
+            if status:
+                sts,visited,total_steps =handler.get_statuses_with_cost(status,visited=visited,parent_route=parent_route,total_steps=total_steps)
+                
+                if not sts: 
+                    continue #if dead end then continue
+                cost_smaller_board,smaller_board,child_smaller_board_route=sts[0]#[(move_cost,'winning',parent_route)]
+                cost_smaller_board+=parent_cost
+                if smaller_board=='winning':
+                    #current, peak = tracemalloc.get_traced_memory()
+                    self.algorithm_solved(
+                        label='UCS solving time',
+                        start_time=start_time,
+                        end_time=datetime.now(),
+                        cases=len(visited)+1,
+                        route=child_smaller_board_route,
+                        total_steps=total_steps
+                        )
+                    # self.display_memory_usage(current=current,peak=peak)
+                    # tracemalloc.stop()
+                    return
+                if len(sts)==1 and len(smaller_board)<len(status):
+                    self.clear_queue(priorityqueue)
+                    
+                    priorityqueue.put((cost_smaller_board, next(counter), smaller_board,child_smaller_board_route))
+                else:
+                    for child_cost,state,child_route in sts:
+                        total_cost=child_cost+parent_cost
+                        priorityqueue.put((total_cost, next(counter),state,child_route))
+                # for child_cost,state in sts:
+                #         total_cost=child_cost+parent_cost
+                #         priorityqueue.put((total_cost, next(counter),state))
 
-    
 
+    def start_hill_climbing_bot(self):#Heuristic
+        bot_thread = threading.Thread(
+            target=self.solving_by_hill_climbing,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+    def solving_by_hill_climbing(self):
+        #tracemalloc.start()
+        from handle_board_status import HandleBoardStatus
+        handler=HandleBoardStatus(board=self,title='HILL CLIMBING ALGORITHM')
+        current_status = [b.get_data() for b in self.blocks]
+        route=[]
+        total_steps=0
+        start_time = datetime.now()
+        print("Starting HILL CLIMBING..")
+        current_collection=(15000,current_status,route)
+                
+        while True:
+            current_heuristic,_,route=current_collection
+            statuses,total_steps= handler.get_statuses_with_heuristic(current_status,route,total_steps=total_steps)
+            if statuses:
+                _,state,new_route=statuses[0]
+                if state=='winning':
+                    #current, peak = tracemalloc.get_traced_memory()
+                    self.algorithm_solved(
+                            label='HILL CLIMBING solving time',
+                            start_time=start_time,
+                            end_time=datetime.now(),
+                            cases=len(new_route),
+                            route=new_route,
+                            total_steps=total_steps
+                            )
+                    
+                    # self.display_memory_usage(current=current,peak=peak)
+                    # tracemalloc.stop()
+                    return
+                
+                best_heuristic =current_heuristic
+                best_child=None
+
+                
+                for status_heuristicu,status,route in statuses:
+                        heuristic =status_heuristicu
+                        if best_heuristic>heuristic:
+                            best_heuristic=heuristic
+                            current_status=status
+                            best_child=status
+                            current_collection=(best_heuristic,current_status,route)
+                            
+                if best_child is None:
+                    print('route:',current_collection[2])
+                    print("Stuck in local maxima (No better children)")
+                    break
+            else:
+                print('no possible moves')
+                return
+    def start_A_star_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_A_star,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+        
+    def solving_by_A_star(self):
+        
+       # tracemalloc.start()
+
+        from handle_board_status import HandleBoardStatus
+        handler=HandleBoardStatus(board=self,title='A* ALGORITHM')
+        initial_data = [b.get_data() for b in self.blocks]
+        initial_sig = handler.get_state_signature(initial_data)
+        visited = {initial_sig} 
+        total_steps=0
+        counter = itertools.count() # to breake equality inside PriorityQueue
+        start_time = datetime.now()
+        priorityqueue = queue.PriorityQueue()
+        print("Starting A*...")
+        statuses,visited,total_steps = handler.get_statuses_with_heuristic_cost(initial_data,visited=visited,parent_route=[],total_steps=total_steps)
+        if statuses==[] and self.blocks:
+            print('no possible moves')
+            return
+        _,_,winning_state,_=statuses[0]
+        if winning_state=='winning':
+            print('Winning immediately!')
+            return
+        for child_heuristic,child_cost,status,child_route in statuses:
+                f=child_heuristic+child_cost
+                priorityqueue.put((f,child_cost,next(counter),status,child_route))
+        
+        while not priorityqueue.empty():
+            f,parent_cost,_,status,parent_route=priorityqueue.get()
+            if status:
+                sts,visited,total_steps =handler.get_statuses_with_heuristic_cost(status,visited=visited,parent_route=parent_route,total_steps=total_steps)
+                
+                if not sts: 
+                    continue #if dead end then continue
+                heuristict_smaller_board,cost_smaller_board,smaller_board,child_smaller_board_route=sts[0]#[(move_cost,'winning',parent_route)]
+                cost_smaller_board+=parent_cost
+                if smaller_board=='winning':
+                   # current, peak = tracemalloc.get_traced_memory()
+                    self.algorithm_solved(
+                        label='A* solving time',
+                        start_time=start_time,
+                        end_time=datetime.now(),
+                        cases=len(visited)+1,
+                        route=child_smaller_board_route,
+                        total_steps=total_steps
+                        )
+                    
+                    # self.display_memory_usage(current=current,peak=peak)
+                    # tracemalloc.stop()
+
+                    return
+                if len(sts)==1 and len(smaller_board)<len(status):
+                    self.clear_queue(priorityqueue)
+                    f=heuristict_smaller_board+cost_smaller_board
+                    priorityqueue.put((f,cost_smaller_board, next(counter), smaller_board,child_smaller_board_route))
+                else:
+                    for child_heuristic,child_cost,state,child_route in sts:
+                        total_cost=child_cost+parent_cost
+                        f=child_heuristic+child_cost
+                        priorityqueue.put((f,total_cost, next(counter),state,child_route))
 
         
+
+    @staticmethod
+    def display_memory_usage(current,peak):
+        print("-" * 30)
+        print(f"Memory Usage Analysis:")
+        print(f"Current Memory: {current / 1024**2:.4f} MB")
+        print(f"Peak Memory (Maximum): {peak / 1024**2:.4f} MB")
+        print("-" * 30)
+
+
+    def start_OA_star_bot(self):
+        bot_thread = threading.Thread(
+            target=self.solving_by_OA_star,   
+            daemon=True                    # ينتهي هذا الثريد تلقائياً عند غلق البرنامج
+        )
+        bot_thread.start()
+    def solving_by_OA_star(self):
+        print('OA_star')
+
+    
 
 

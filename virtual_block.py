@@ -2,28 +2,10 @@ from block import Block
 from block_orientation import BlockOrientation
 from gate_orientation import GateOrientation
 class VirtualBlock(Block):
-    def __init__(self,orientation,position,color,type,board,movable=True,frozen=False,numberOfMovesToUnFroze=0):
+    def __init__(self,orientation,position,color,type,board,movable=True,frozen=False,numberOfMovesToUnFroze=0,id=0):
         super().__init__(orientation,position,color,type,board,movable,frozen,numberOfMovesToUnFroze)
-    #def get_data(self):
-    #     return super().get_data()
-    # def set_data(self, data):
-    #     return super().set_data(data)
-    # def move(self, target_pixel_pos):
-    #      return super().move(target_pixel_pos)
-    # def move_horizontal(self, new_position, collision_with_gate=False, target_pixel_pos=..., old_position=None, old_top_left=None):
-    #      return super().move_horizontal(new_position, collision_with_gate, target_pixel_pos, old_position, old_top_left)
-    # def move_vertical(self, new_position, collision_with_gate=False, target_pixel_pos=..., old_position=None, old_top_left=None):
-    #      return super().move_vertical(new_position, collision_with_gate, target_pixel_pos, old_position, old_top_left)
-    # def collisionWithGate(self, old_position, old_top_left):
-    #      return super().collisionWithGate(old_position, old_top_left)
-    # def get_collisioning_gate(self, new_position=...):
-    #      return super().get_collisioning_gate(new_position)
-    # def revert_position(self, old_position, old_top_left):
-    #      return super().revert_position(old_position, old_top_left)
-    # def update_cells(self, old_position, new_position):
-    #      return super().update_cells(old_position, new_position)
-    # def move_now(self, target_pixel_pos=..., new_positions_pixel=...):
-    #      return super().move_now(target_pixel_pos, new_positions_pixel)
+        self.id=id
+    
 
     def move_up(self):
         dy=-self.cell_size

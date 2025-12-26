@@ -12,7 +12,7 @@ class Sidebar:
         self.font_color=font_color
         self.icon_size=self.sideBarHeight//30
         self.board=board
-        self.one_unit=self.sideBarHeight//10 # splite the sidebar to 10 parts
+        self.one_unit=self.sideBarHeight//11 # splite the sidebar to 11 parts
     def create_sidebar(self):
         
         left_indentation=self.sideBarWidth//30#pixel
@@ -53,6 +53,7 @@ class Sidebar:
         
         self.sidebarSurface.blit(to_move_texxt, (left_indentation,self.pos_of_unit(self.one_unit*3,self.one_unit*4))) 
 
+        #adding buttons
         
         retry_button_rect = self.draw_button(
             self.sidebarSurface, 
@@ -77,35 +78,85 @@ class Sidebar:
         self.board.sidebar_button_rects.update({
             'undo':undo_button_rect
         })
+        left_rect_x=left_indentation*2
+        right_rect_x=left_rect_x+(self.sideBarWidth /2.2988)+left_rect_x/2
+        
         solving_dfs_button_rect=self.draw_button(
             self.sidebarSurface,
-            label='solving by DFS',
-            rect_x=left_indentation*2,
+            label='DFS',
+            rect_x=left_rect_x,
             rect_y=self.pos_of_unit(self.one_unit*6,self.one_unit*7),
-            background_color=Colors.PURPLE.value
+            background_color=Colors.PURPLE.value,
+            width=True
         )
         self.board.sidebar_button_rects.update({
             'solving_dfs':solving_dfs_button_rect
         })
         solving_recursive_dfs_button_rect=self.draw_button(
             self.sidebarSurface,
-            label='solving by RECURSIVE DFS',
-            rect_x=left_indentation*2,
-            rect_y=self.pos_of_unit(self.one_unit*7,self.one_unit*8),
-            background_color=Colors.PURPLE.value
+            label='RECURSIVE DFS',
+            rect_x=right_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*6,self.one_unit*7),
+            background_color=Colors.PURPLE.value,
+            width=True
         )
         self.board.sidebar_button_rects.update({
             'solving_recursive_dfs':solving_recursive_dfs_button_rect
         })
         solving_bfs_button_rect=self.draw_button(
             self.sidebarSurface,
-            label='solving by BFS',
-            rect_x=left_indentation*2,
-            rect_y=self.pos_of_unit(self.one_unit*8,self.one_unit*9),
-            background_color=Colors.PURPLE.value
+            label='BFS',
+            rect_x=left_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*7,self.one_unit*8),
+            background_color=Colors.PURPLE.value,
+            width=True
         )
         self.board.sidebar_button_rects.update({
             'solving_bfs':solving_bfs_button_rect
+        })
+        solving_ucs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='UCS',
+            rect_x=right_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*7,self.one_unit*8),
+            background_color=Colors.PURPLE.value,
+            width=True
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_ucs':solving_ucs_button_rect
+        })
+        solving_ucs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='HILL CLIMBING',
+            rect_x=left_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*8,self.one_unit*9),
+            background_color=Colors.PURPLE.value,
+            width=True
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_hill_climbing':solving_ucs_button_rect
+        })
+        solving_ucs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='A*',
+            rect_x=right_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*8,self.one_unit*9),
+            background_color=Colors.PURPLE.value,
+            width=True
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_a*':solving_ucs_button_rect
+        })
+        solving_ucs_button_rect=self.draw_button(
+            self.sidebarSurface,
+            label='OA*',
+            rect_x=left_rect_x,
+            rect_y=self.pos_of_unit(self.one_unit*9,self.one_unit*10),
+            background_color=Colors.PURPLE.value,
+            width=True
+        )
+        self.board.sidebar_button_rects.update({
+            'solving_oa*':solving_ucs_button_rect
         })
 
     # put the obj in middle of unit
@@ -113,9 +164,11 @@ class Sidebar:
     def pos_of_unit(start,end):
         return (start+end)//2
 
-    def draw_button(self, surface, rect_x=0, rect_y=0, label='', background_color=Colors.DARKBLUE.value,border_color=(200, 200, 200),text_color=Colors.WHITE.value):
-
-        rect_width= self.sideBarWidth /1.1494
+    def draw_button(self, surface, rect_x=0, rect_y=0, label='', background_color=Colors.DARKBLUE.value,border_color=(200, 200, 200),text_color=Colors.WHITE.value,width=False):
+        if width:
+            rect_width= self.sideBarWidth /2.2988
+        else:
+            rect_width= self.sideBarWidth /1.1494
         rect_height=self.sideBarWidth //9.333
        
         font_button_label = pygame.font.Font(None, self.small_font_size)

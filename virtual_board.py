@@ -2,12 +2,12 @@ import pygame
 from board import Board
 from colors import Colors
 from block_orientation import BlockOrientation
-# سنحتاج لهذا الكلاس البسيط لخداع البلوك بأنه يملك Sprite
+
 class DummySprite:
     def __init__(self, rect):
         self.rect = rect
     def update_visual_state(self, frozen, moves):
-        pass # لا نفعل شيئاً بصرياً
+        pass 
     def kill(self):
         pass
 class VirtualBoard(Board):
@@ -32,56 +32,34 @@ class VirtualBoard(Board):
              return
 
         
-        # 2. الحسابات الدقيقة للموقع والحجم (محاكاة CompositeCell)
-        
-        # قائمة الإحداثيات RELATIVE التي تحتاجها CompositeCell لحساب الحجم
-        # CompositeCell uses relative positions: ( (pos[0]-block.position[0][0])//self.cell_size , ... )
-        # بما أننا نعمل على إحداثيات بكسل، دعنا نحسب min/max x/y مباشرة من المواقع المطلقة
+      
         
         min_x_grid, min_y_grid = float('inf'), float('inf')
         max_x_grid, max_y_grid = float('-inf'), float('-inf')
         
-        # نجد الحد الأدنى والأقصى للإحداثيات الشبكية المطلقة (بالبكسل)
+       
         for x_grid, y_grid in block.position:
             min_x_grid = min(min_x_grid, x_grid)
             min_y_grid = min(min_y_grid, y_grid)
             max_x_grid = max(max_x_grid, x_grid)
             max_y_grid = max(max_y_grid, y_grid)
 
-        # 3. حساب العرض والطول الكلي للبلوك (بالبكسل)
-        # width/height = (max_index - min_index + 1) * cell_size
         
-        # العرض الكلي للبلوك بالبكسل
         total_width = (max_x_grid - min_x_grid + self.cell_size) 
         
-        # الطول الكلي للبلوك بالبكسل
+     
         total_height = (max_y_grid - min_y_grid + self.cell_size) 
 
-        # 4. تحديد موقع الـ rect (القيمة التي تعتمد عليها دالة move)
         
-        # CompositeCell تحدد rect.x و rect.y بناءً على:
-        # self.rect.x = start_x + self.min_pixel_x
-        # حيث start_x = block.position[0][0] * cell_size (إحداثي البكسل لأول خلية)
-        # و min_pixel_x هو إزاحة لأول خلية فعلية إذا كانت الكتلة لا تبدأ عند (0,0) نسبيًا
         
-        # لنستخدم موقع أول خلية في البلوك (block.position[0]) كمرجع للبكسل
-        # (هذه هي start_x, start_y التي تم تمريرها لـ CompositeCell)
-        # start_x_pixel = block.position[0][0] 
-        # start_y_pixel = block.position[0][1] 
-        
-        # الـ min_pixel_x/y في CompositeCell هي إزاحة أول خلية في الكتلة عن موقعها النسبي (0,0)
-        # لكن في النهاية، الـ rect يمثل الزاوية العليا اليسرى للكتلة
-        
-        # موقع rect.x/y يجب أن يكون الموقع البكسلي للخلية التي لها أصغر إحداثي X و Y
-        
-        final_rect_x = min_x_grid #min_x_grid هو أصغر إحداثي X بالبكسل
-        final_rect_y = min_y_grid #min_y_grid هو أصغر إحداثي Y بالبكسل
+        final_rect_x = min_x_grid 
+        final_rect_y = min_y_grid 
 
-        # 5. إنشاء DummySprite
+        
         
         dummy_rect = pygame.Rect(final_rect_x, final_rect_y, total_width, total_height)
         
-        # 6. الربط بالكائن الوهمي
+        
         self.blocks.append(block)
         block.visual_sprite = DummySprite(dummy_rect)
         #self.block_sprites.add(block.visual_sprite)

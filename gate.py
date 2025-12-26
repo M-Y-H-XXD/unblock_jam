@@ -6,7 +6,7 @@ class Gate:
         
         self.type=type
         self.color=color
-        self.position=position #position=(x,y) in input the it will gonna convet to [(x,y),(x,y)]
+        self.position=position #position=(x,y) in input then it will gonna convet to [(x,y),(x,y)]
 
         self.length=length
         self.cell_size=board.cell_size
